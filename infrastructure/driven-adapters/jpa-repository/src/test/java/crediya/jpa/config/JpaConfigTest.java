@@ -30,9 +30,9 @@ class JpaConfigTest {
         jpaConfigUnderTest = new JpaConfig();
 
         dbSecretUnderTest = DBSecret.builder()
-                .password("sa")
-                .username("sa")
-                .url("jdbc:h2:mem:test;DB_CLOSE_DELAY=-1")
+                .password("postgres")
+                .username("postgres")
+                .url("jdbc:postgresql://localhost:5432/mydb")
                 .build();
 
     }
@@ -41,9 +41,9 @@ class JpaConfigTest {
     void dbSecretTest() {
         Environment env = Mockito.mock(Environment.class);
 
-        when(env.getProperty("spring.datasource.url")).thenReturn("jdbc:h2:mem:test;DB_CLOSE_DELAY=-1");
-        when(env.getProperty("spring.datasource.username")).thenReturn("sa");
-        when(env.getProperty("spring.datasource.password")).thenReturn("sa");
+        when(env.getProperty("spring.datasource.url")).thenReturn("jdbc:postgresql://localhost:5432/mydb");
+        when(env.getProperty("spring.datasource.username")).thenReturn("postgres");
+        when(env.getProperty("spring.datasource.password")).thenReturn("postgres");
 
         DBSecret secretResult = jpaConfigUnderTest.dbSecret(env);
 
@@ -54,7 +54,7 @@ class JpaConfigTest {
 
     @Test
     void datasourceTest() {
-        final DataSource result = jpaConfigUnderTest.datasource(dbSecretUnderTest, "org.h2.Driver");
+        final DataSource result = jpaConfigUnderTest.datasource(dbSecretUnderTest, "org.postgresql.Driver");
 
         assertNotNull(result);
     }

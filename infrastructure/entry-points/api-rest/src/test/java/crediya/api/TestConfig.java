@@ -1,21 +1,20 @@
 package crediya.api;
 
-import co.com.bancolombia.api.config.CorsConfig;
+import crediya.usecase.user.UserUseCase;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
-import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Bean;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+import org.mockito.Mockito;
 
 @Configuration
 @EnableAutoConfiguration
 @EnableWebMvc
-@ComponentScan(basePackages = "co.com.bancolombia.api",
-        excludeFilters = @ComponentScan.Filter(
-                type = FilterType.ASSIGNABLE_TYPE,
-                classes = CorsConfig.class
-        ))
-@Import(ApiRest.class)
+@Import({ApiRest.class, ApiExceptionHandler.class})
 public class TestConfig {
+    @Bean
+    public UserUseCase userUseCase() {
+        return Mockito.mock(UserUseCase.class);
+    }
 }

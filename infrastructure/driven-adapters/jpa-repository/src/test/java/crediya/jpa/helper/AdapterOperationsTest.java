@@ -2,17 +2,23 @@ package crediya.jpa.helper;
 
 import crediya.jpa.JPARepository;
 import crediya.jpa.JPARepositoryAdapter;
+import crediya.jpa.entity.UserEntity;
+import crediya.model.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 import org.reactivecommons.utils.ObjectMapper;
+import org.reactivecommons.utils.ObjectMapperImp;
 import org.springframework.data.domain.Example;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.List;
 import java.util.Optional;
+import java.sql.SQLException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
@@ -26,73 +32,106 @@ class AdapterOperationsTest {
 
     private JPARepositoryAdapter adapter;
 
+    private User user;
+    private UserEntity userEntity;
+
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
 
-        when(objectMapper.map("value", Object.class)).thenReturn("value");
+        user = User.builder().build();
+        userEntity = new UserEntity();
+
+        when(objectMapper.map(user, UserEntity.class)).thenReturn(userEntity);
+        when(objectMapper.map(userEntity, User.class)).thenReturn(user);
 
         adapter = new JPARepositoryAdapter(repository, objectMapper);
     }
 
     @Test
     void testSave() {
+        when(repository.saveAndFlush(userEntity)).thenReturn(userEntity);
 
-        Object objectValue = "value";
+        User result = adapter.save(user);
 
-        when(repository.save(objectValue)).thenReturn(objectValue);
+        assertEquals(user, result);
+    }
 
-        Object result = adapter.save(objectValue);
+    @Test
+    void testSaveMapsDuplicateEmailConstraint() {
+        SQLException sqlException = new SQLException("Duplicate email", "23505");
+        when(repository.saveAndFlush(userEntity))
+                .thenThrow(new DataIntegrityViolationException("Duplicate email", sqlException));
 
-        assertEquals(result, objectValue);
+        assertThrows(
+                crediya.model.user.exceptions.EmailAlreadyRegisteredException.class,
+                () -> adapter.save(user)
+        );
+    }
+
+    @Test
+    void testSaveMapsEntityToDomainWithRealMapper() {
+        ObjectMapper realMapper = new ObjectMapperImp();
+        User source = User.builder().nombres("Ana").apellidos("Perez").build();
+        UserEntity savedEntity = new UserEntity();
+        savedEntity.setId(1L);
+        savedEntity.setNombres("Ana");
+        savedEntity.setApellidos("Perez");
+        when(repository.saveAndFlush(any(UserEntity.class))).thenReturn(savedEntity);
+
+        JPARepositoryAdapter realAdapter = new JPARepositoryAdapter(repository, realMapper);
+
+        User result = realAdapter.save(source);
+
+        assertEquals(1L, result.getId());
+        assertEquals("Ana", result.getNombres());
+        assertEquals("Perez", result.getApellidos());
     }
 
     @Test
     void testSaveAllEntities() {
+        List<User> users = List.of(user, user);
+        List<UserEntity> entityList = List.of(userEntity, userEntity);
 
-        List<Object> objectValues = List.of("value", "value");
+        when(repository.saveAll(entityList)).thenReturn(entityList);
 
-        when(repository.saveAll(objectValues)).thenReturn(objectValues);
+        List<User> result = adapter.saveAllEntities(users);
 
-        Object result = adapter.saveAllEntities(objectValues);
-
-        assertEquals(result, objectValues);
+        assertEquals(users, result);
     }
 
     @Test
     void testFindById() {
+        Long id = 1L;
 
-        Object objectValue = "value";
+        when(repository.findById(id)).thenReturn(Optional.of(userEntity));
 
-        when(repository.findById("id")).thenReturn(Optional.of(objectValue));
+        User result = adapter.findById(id);
 
-        Object result = adapter.findById("id");
-
-        assertEquals(result, objectValue);
+        assertEquals(user, result);
     }
 
     @Test
     void testFindAll() {
+        List<UserEntity> entityList = List.of(userEntity, userEntity);
+        List<User> users = List.of(user, user);
 
-        List<Object> objectValues = List.of("value", "value");
+        when(repository.findAll()).thenReturn(entityList);
 
-        when(repository.findAll()).thenReturn(objectValues);
+        List<User> result = adapter.findAll();
 
-        Object result = adapter.findAll();
-
-        assertEquals(result, objectValues);
+        assertEquals(users, result);
     }
 
     @Test
     void testFindByExample() {
+        List<UserEntity> entityList = List.of(userEntity, userEntity);
+        List<User> users = List.of(user, user);
 
-        Object objectValue = "value";
-        List<Object> objectValues = List.of(objectValue, objectValue);
+        when(repository.findAll(any(Example.class))).thenReturn(entityList);
 
-        when(repository.findAll(any(Example.class))).thenReturn(objectValues);
+        List<User> result = adapter.findByExample(user);
 
-        Object result = adapter.findByExample(objectValue);
-
-        assertEquals(result, objectValues);
+        assertEquals(users, result);
     }
 }
